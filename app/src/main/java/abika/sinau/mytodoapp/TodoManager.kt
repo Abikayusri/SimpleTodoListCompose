@@ -1,18 +1,19 @@
 package abika.sinau.mytodoapp
 
+import abika.sinau.mytodoapp.model.TodoEntity
 import java.sql.Date
 import java.time.Instant
 
 object TodoManager {
-    private val todoList = mutableListOf<Todo>()
+    private val todoEntityList = mutableListOf<TodoEntity>()
 
-    fun getAllTodo(): List<Todo> {
-        return todoList.toList()
+    fun getAllTodo(): List<TodoEntity> {
+        return todoEntityList.toList()
     }
 
     fun addTodo(title: String) {
-        todoList.add(
-            Todo(
+        todoEntityList.add(
+            TodoEntity(
                 id = System.currentTimeMillis().toInt(),
                 title = title,
                 createdAt = Date.from(Instant.now())
@@ -21,7 +22,7 @@ object TodoManager {
     }
 
     fun deleteTodo(id: Int) {
-        todoList.removeIf {
+        todoEntityList.removeIf {
             it.id == id
         }
     }

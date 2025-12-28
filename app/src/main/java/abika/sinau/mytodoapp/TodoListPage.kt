@@ -1,5 +1,6 @@
 package abika.sinau.mytodoapp
 
+import abika.sinau.mytodoapp.model.TodoEntity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,8 +38,6 @@ import java.util.Locale
 
 @Composable
 fun TodoListPage(modifier: Modifier = Modifier, viewModel: TodoViewModel) {
-    val fakeTodoList = getFakeTodoList()
-
     val todoList by viewModel.todoList.observeAsState()
 
     var inputText by remember { mutableStateOf("") }
@@ -54,44 +53,68 @@ fun TodoListPage(modifier: Modifier = Modifier, viewModel: TodoViewModel) {
                 .padding(8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            OutlinedTextField(value = inputText, onValueChange = {
-                inputText = it
-            })
+            OutlinedTextField(
+                modifier = Modifier.weight(1f),
+                value = inputText,
+                onValueChange = {
+                    inputText = it
+                },
+                placeholder = {
+                    Text(text = "Enter Todo")
+                }
+            )
 
             Spacer(modifier = Modifier.width(8.dp))
 
             Button(onClick = {
-                viewModel.addTodo(inputText)
-                inputText = ""
+                if (inputText.isNotBlank()) {
+                    viewModel.addTodo(inputText)
+                    inputText = ""
+                }
             }) {
                 Text(text = "Add")
             }
         }
 
         todoList?.let {
-            LazyColumn(
-                content = {
-                    itemsIndexed(it) { index: Int, item: Todo ->
-                        TodoItem(
-                            item,
-                            onDeleteClick = { id ->
-                                viewModel.deleteTodo(id)
-                            }
-                        )
+            if (it.isEmpty()) {
+                EmptyState()
+            } else {
+                LazyColumn(
+                    content = {
+                        itemsIndexed(it) { index: Int, item: TodoEntity ->
+                            TodoItem(
+                                item,
+                                onDeleteClick = { id ->
+                                    viewModel.deleteTodo(id)
+                                }
+                            )
+                        }
                     }
-                }
-            )
-        } ?: Text(
-            modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } ?: EmptyState()
+    }
+}
+
+@Composable
+fun EmptyState() {
+    Column(
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
             textAlign = TextAlign.Center,
             text = "No Items Yet",
-            fontSize = 16.sp
+            fontSize = 16.sp,
+            color = Color.Gray
         )
     }
 }
 
 @Composable
-fun TodoItem(item: Todo, onDeleteClick: (Int) -> Unit) {
+fun TodoItem(item: TodoEntity, onDeleteClick: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -105,7 +128,7 @@ fun TodoItem(item: Todo, onDeleteClick: (Int) -> Unit) {
             modifier = Modifier.weight(1f)
         ) {
             val formatDate =
-                SimpleDateFormat("HH:mm:aa, dd/mm", Locale.ENGLISH).format(item.createdAt)
+                SimpleDateFormat("HH:mm:aa, dd/MM/yyyy", Locale.getDefault()).format(item.createdAt)
 
             Text(
                 text = formatDate,
@@ -116,7 +139,7 @@ fun TodoItem(item: Todo, onDeleteClick: (Int) -> Unit) {
             Text(
                 text = item.title,
                 fontSize = 20.sp,
-                color = Color.LightGray
+                color = Color.White
             )
         }
 
