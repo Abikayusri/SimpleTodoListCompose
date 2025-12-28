@@ -14,14 +14,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,8 +39,7 @@ import java.util.Locale
 
 @Composable
 fun TodoListPage(modifier: Modifier = Modifier, viewModel: TodoViewModel) {
-    val todoList by viewModel.todoList.observeAsState()
-
+    val state by viewModel.state.collectAsState()
     var inputText by remember { mutableStateOf("") }
 
     Column(
@@ -56,19 +56,15 @@ fun TodoListPage(modifier: Modifier = Modifier, viewModel: TodoViewModel) {
             OutlinedTextField(
                 modifier = Modifier.weight(1f),
                 value = inputText,
-                onValueChange = {
-                    inputText = it
-                },
-                placeholder = {
-                    Text(text = "Enter Todo")
-                }
+                onValueChange = { inputText = it },
+                placeholder = { Text(text = "Enter Todo") }
             )
 
             Spacer(modifier = Modifier.width(8.dp))
 
             Button(onClick = {
                 if (inputText.isNotBlank()) {
-                    viewModel.addTodo(inputText)
+                    viewModel.handleIntent(TodoIntent.AddTodo(inputText))
                     inputText = ""
                 }
             }) {
@@ -76,31 +72,31 @@ fun TodoListPage(modifier: Modifier = Modifier, viewModel: TodoViewModel) {
             }
         }
 
-        todoList?.let {
-            if (it.isEmpty()) {
-                EmptyState()
-            } else {
-                LazyColumn(
-                    content = {
-                        itemsIndexed(it) { index: Int, item: TodoEntity ->
-                            TodoItem(
-                                item,
-                                onDeleteClick = { id ->
-                                    viewModel.deleteTodo(id)
-                                }
-                            )
+        if (state.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+        } else if (state.todoList.isEmpty()) {
+            EmptyState()
+        } else {
+            LazyColumn {
+                itemsIndexed(state.todoList) { _, item ->
+                    TodoItem(
+                        item,
+                        onDeleteClick = { id ->
+                            viewModel.handleIntent(TodoIntent.DeleteTodo(id))
                         }
-                    }
-                )
+                    )
+                }
             }
-        } ?: EmptyState()
+        }
     }
 }
 
 @Composable
 fun EmptyState() {
     Column(
-        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -124,30 +120,14 @@ fun TodoItem(item: TodoEntity, onDeleteClick: (Int) -> Unit) {
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             val formatDate =
                 SimpleDateFormat("HH:mm:aa, dd/MM/yyyy", Locale.getDefault()).format(item.createdAt)
-
-            Text(
-                text = formatDate,
-                fontSize = 12.sp,
-                color = Color.LightGray
-            )
-
-            Text(
-                text = item.title,
-                fontSize = 20.sp,
-                color = Color.White
-            )
+            Text(text = formatDate, fontSize = 12.sp, color = Color.LightGray)
+            Text(text = item.title, fontSize = 20.sp, color = Color.White)
         }
 
-        IconButton(
-            onClick = {
-                onDeleteClick.invoke(item.id)
-            }
-        ) {
+        IconButton(onClick = { onDeleteClick.invoke(item.id) }) {
             Icon(
                 painter = painterResource(id = R.drawable.baseline_delete_24),
                 contentDescription = "Delete",
